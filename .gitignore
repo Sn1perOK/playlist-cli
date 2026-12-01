@@ -1,0 +1,6 @@
+ЛР8/
+.idea
+data/output.json
+data/app.log
+__pycache__/
+.venv/git status

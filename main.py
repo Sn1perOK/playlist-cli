@@ -222,6 +222,64 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def main() -> int:
+    """Главная функция приложения. Возвращает код выхода ОС."""
+    args = parse_args()
+    write_log("INFO", f"Запуск playlist-cli v{__version__}")
+    write_log("INFO", f"Аргументы: {vars(args)}")
+
+    input_path = Path(args.input)
+    output_path = Path(args.output)
+
+    try:
+        tracks = load_data(input_path)
+        write_log("INFO", f"Загружен файл: {input_path} ({len(tracks)} треков)")
+    except FileNotFoundError as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        write_log("ERROR", str(exc))
+        return 1
+    except IsADirectoryError as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        write_log("ERROR", str(exc))
+        return 1
+    except PermissionError:
+        msg = f"Нет прав на чтение файла: {input_path}"
+        print(f"Ошибка: {msg}", file=sys.stderr)
+        write_log("ERROR", msg)
+        return 1
+    except (json.JSONDecodeError, UnicodeDecodeError, InvalidDataFormatError) as exc:
+        msg = f"Некорректный формат данных в файле {input_path}: {exc}"
+        print(f"Ошибка: {msg}", file=sys.stderr)
+        write_log("ERROR", msg)
+        return 3
+
+    if args.mode == "stats":
+        mode_stats(tracks)
+        write_log("INFO", "Успешное завершение работы (режим stats)")
+        return 0
+
+    if args.mode == "process":
+        result_tracks = mode_process(tracks, args)
+    else:
+        result_tracks = mode_analyze(tracks, args)
+
+    try:
+        save_data(output_path, result_tracks)
+        write_log("INFO", f"Результат сохранён в {output_path} ({len(result_tracks)} треков)")
+        print(f"Готово! Сохранено треков: {len(result_tracks)} -> {output_path}")
+    except PermissionError:
+        msg = f"Нет прав на запись в файл: {output_path}"
+        print(f"Ошибка: {msg}", file=sys.stderr)
+        write_log("ERROR", msg)
+        return 2
+    except OSError as exc:
+        msg = f"Ошибка ввода-вывода при сохранении {output_path}: {exc}"
+        print(f"Ошибка: {msg}", file=sys.stderr)
+        write_log("ERROR", msg)
+        return 2
+
+    write_log("INFO", "Успешное завершение работы")
+    return 0
 
 
 if __name__ == "__main__":

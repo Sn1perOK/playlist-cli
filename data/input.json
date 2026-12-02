@@ -1,0 +1,10 @@
+[
+  {"title": "Где-то но не тут", "genre": "Рок", "BPM": 135, "duration": 210},
+  {"title": "Космический дракон", "genre": "Поп", "BPM": 120, "duration": 185},
+  {"title": "Рисунки", "genre": "Техно", "BPM": 95, "duration": 160},
+  {"title": "В дали", "genre": "Рок", "BPM": 140, "duration": 230},
+  {"title": "Водопад мечтаний", "genre": "Поп", "BPM": 115, "duration": 200},
+  {"title": "Пиу-пау", "genre": "Техно", "BPM": 100, "duration": 150},
+  {"title": "Hello 2027", "genre": "Поп", "BPM": 2027, "duration": 254}
+]
+

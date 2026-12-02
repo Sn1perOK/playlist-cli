@@ -165,15 +165,17 @@ Process finished with exit code 1
 ```
 * **Пустой входной файл** (`python main.py -i data/empty.json`) → предупреждение, продолжение работы с пустым списком, код выхода 
 ```text
-Ошибка: Файл не найден: data\empty.json
+Предупреждение: файл data\empty.json пуст. Работа продолжается с пустым списком.
+Предупреждение: фильтры не заданы — возвращаются исходные данные.
+Готово! Сохранено треков: 0 -> data\output.json
 
-Process finished with exit code 1
+Process finished with exit code 0
 ```
 * **Некорректный JSON / неверная структура** (`python main.py -i data/broken.json`) → сообщение об ошибке формата, код выхода
 ```text
-Ошибка: Файл не найден: data\broken.json
+Ошибка: Некорректный формат данных в файле data\broken.json: Expecting property name enclosed in double quotes: line 1 column 3 (char 2)
 
-Process finished with exit code 1
+Process finished with exit code 3
 ```
 * **Нет прав на запись выходного файла** → сообщение об ошибке записи, код выхода **`2`**.
 

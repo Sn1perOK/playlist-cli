@@ -2,7 +2,7 @@
 
 Консольная утилита (CLI) для фильтрации, конвейерной обработки и статистического анализа музыкальных плейлистов. Разработана на базе модульного рефакторинга лабораторной работы № 8.
 
-**Репозиторий на GitHub:** [https://github.com](https://github.com)
+**Репозиторий на GitHub:** [https://github.com]([https://github.com](https://github.com/Sn1perOK/playlist-cli))
 
 ---
 
@@ -48,7 +48,7 @@ playlist-cli/
 
 Клонирование и переход в директорию проекта:
 ```bash
-git clone https://github.com.git
+git clone https://github.com/Sn1perOK/playlist-cli
 cd playlist-cli
 ```
 

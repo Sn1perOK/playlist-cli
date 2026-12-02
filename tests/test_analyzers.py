@@ -17,3 +17,16 @@ class TestPlaylist(unittest.TestCase):
         self.assertEqual(len(pl), 1)
         self.assertEqual(pl.history(), ["music_genre"])
         self.assertIn("T2", str(pl))
+
+    def test_empty_playlist_str(self) -> None:
+        pl = Playlist([])
+        self.assertEqual(len(pl), 0)
+        self.assertEqual(str(pl), "Плейлист пуст")
+
+    def test_playlist_str_truncates_after_three(self) -> None:
+        tracks = [
+            {"title": f"T{i}", "genre": "Рок", "BPM": 120, "duration": 180}
+            for i in range(4)
+        ]
+        pl = Playlist(tracks)
+        self.assertTrue(str(pl).endswith("..."))

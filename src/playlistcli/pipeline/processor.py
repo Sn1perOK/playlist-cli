@@ -16,7 +16,6 @@ class MusicPipeline:
         current_tracks = list(tracks)
         for filter_func in self.filters:
             current_tracks = filter_func(current_tracks)
-            print(f"Фильтр: {filter_func.__name__} | Промежуточный результат: {current_tracks}")
         return current_tracks
 
     def __len__(self) -> int:

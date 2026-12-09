@@ -2,17 +2,16 @@
 
 import argparse
 import json
+import logging
 import sys
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-# Добавляем src в sys.path для корректного абсолютного импорта из корня проекта
 SRC_PATH = Path(__file__).resolve().parent / "src"
 if str(SRC_PATH) not in sys.path:
     sys.path.insert(0, str(SRC_PATH))
 
-from playlistcli import MusicPipeline ,Playlist, __version__
+from playlistcli import MusicPipeline, Playlist, __version__, setup_logging
 from playlistcli.decorators import log_calls
 from playlistcli.factories import (
     create_bpm_filter,
@@ -22,22 +21,12 @@ from playlistcli.factories import (
 
 LOG_PATH = Path("data") / "app.log"
 Track = dict[str, Any]
-
-
-def write_log(level: str, message: str) -> None:
-    """Записывает сообщение с временной меткой в файл журнала data/app.log."""
-    try:
-        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        line = f"[{timestamp}] [{level}] {message}\n"
-        with LOG_PATH.open("a", encoding="utf-8") as log_file:
-            log_file.write(line)
-    except OSError as exc:
-        print(f"Предупреждение: не удалось записать в лог ({exc})", file=sys.stderr)
+logger = logging.getLogger("playlistcli")
 
 
 class InvalidDataFormatError(ValueError):
     """Исключение при неверной структуре JSON-данных."""
+
 
 def load_data(file_path: Path) -> list[Track]:
     """Читает и валидирует JSON-файл со списком треков."""
@@ -48,8 +37,7 @@ def load_data(file_path: Path) -> list[Track]:
 
     raw_text = file_path.read_text(encoding="utf-8")
     if not raw_text.strip():
-        print(f"Предупреждение: файл {file_path} пуст. Работа продолжается с пустым списком.")
-        write_log("WARNING", f"Файл пустой: {file_path}")
+        logger.warning(f"Файл {file_path} пуст. Работа продолжается с пустым списком.")
         return []
 
     data = json.loads(raw_text)
@@ -96,20 +84,12 @@ def mode_process(data: list[Track], args: argparse.Namespace) -> list[Track]:
     """Режим конвейерной обработки треков."""
     filters = build_filters(args)
     if not filters:
-        print("Предупреждение: фильтры не заданы — возвращаются исходные данные.")
-        write_log("WARNING", "Фильтры не заданы, данные возвращены без изменений")
+        logger.warning("Фильтры не заданы — возвращаются исходные данные.")
         return data
 
     pipeline = MusicPipeline(filters)
-    current = list(data)
-    for filter_func in pipeline:
-        current = filter_func(current)
-        write_log(
-            "INFO",
-            f"Применён фильтр '{filter_func.__name__}', осталось треков: {len(current)}",
-        )
-        if args.verbose:
-            print(f"[VERBOSE] После '{filter_func.__name__}': {len(current)} трек(ов)")
+    current = pipeline.process(data)
+    logger.info(f"Конвейер завершён, осталось треков: {len(current)}")
 
     return current
 
@@ -120,15 +100,11 @@ def mode_analyze(data: list[Track], args: argparse.Namespace) -> list[Track]:
     filters = build_filters(args)
 
     if not filters:
-        print("Предупреждение: фильтры не заданы — анализ исходного плейлиста.")
-        write_log("WARNING", "В режиме analyze фильтры не заданы")
+        logger.warning("Фильтры не заданы — анализ исходного плейлиста.")
     else:
         for filter_func in filters:
             playlist(filter_func)
-            write_log(
-                "INFO",
-                f"Анализатор применил '{filter_func.__name__}', треков: {len(playlist)}",
-            )
+            logger.info(f"Анализатор применил '{filter_func.__name__}', треков: {len(playlist)}")
 
     print(playlist)
     print(f"Всего треков после анализа: {len(playlist)}")
@@ -140,11 +116,11 @@ def mode_stats(data: list[Track]) -> None:
     """Режим вывода сводной статистики по плейлисту."""
     playlist = Playlist(data)
     total = len(playlist)
-    print(f"=== Статистика плейлиста ===")
+    print("=== Статистика плейлиста ===")
     print(f"Количество треков: {total}")
 
     if total == 0:
-        write_log("INFO", "Статистика запрошена для пустого плейлиста")
+        logger.info("Статистика запрошена для пустого плейлиста")
         return
 
     genres = sorted({track["genre"] for track in data})
@@ -156,11 +132,10 @@ def mode_stats(data: list[Track]) -> None:
     print(f"Диапазон BPM: {min(bpms)} – {max(bpms)}")
     print(f"Средняя длительность трека: {avg_duration:.1f} сек.")
     print(f"Общая длительность плейлиста: {sum(durations)} сек.")
-    write_log("INFO", f"Выведена статистика для {total} треков")
+    logger.info(f"Выведена статистика для {total} треков")
 
 
 def parse_args() -> argparse.Namespace:
-    """Разбирает аргументы командной строки."""
     parser = argparse.ArgumentParser(
         prog="playlist-cli",
         description="CLI-утилита для фильтрации и анализа музыкальных плейлистов (ЛР №10, Closure_5).",
@@ -172,90 +147,46 @@ def parse_args() -> argparse.Namespace:
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument(
-        "-i",
-        "--input",
-        required=True,
-        type=str,
-        help="Путь к входному JSON-файлу с треками (обязательный).",
-    )
-    parser.add_argument(
-        "-o",
-        "--output",
-        default="data/output.json",
-        type=str,
-        help="Путь к выходному JSON-файлу (по умолчанию: data/output.json).",
-    )
-    parser.add_argument(
-        "-m",
-        "--mode",
-        choices=["process", "analyze", "stats"],
-        default="process",
-        help="Режим работы утилиты: process, analyze или stats (по умолчанию: process).",
-    )
-    parser.add_argument(
-        "-v",
-        "--verbose",
-        action="store_true",
-        help="Включить подробный вывод шагов выполнения.",
-    )
-    parser.add_argument(
-        "--genre",
-        type=str,
-        default=None,
-        help="Фильтр по жанру трека (например: Рок, Поп, Техно).",
-    )
-    parser.add_argument(
-        "--max-seconds",
-        type=int,
-        default=None,
-        help="Максимальная длительность трека в секундах (целое число).",
-    )
-    parser.add_argument(
-        "--bpm-range",
-        nargs=2,
-        type=int,
-        metavar=("MIN_BPM", "MAX_BPM"),
-        default=None,
-        help="Диапазон темпа BPM: два целых числа (минимум и максимум).",
-    )
+    parser.add_argument("-i", "--input", required=True, type=str, help="Путь к входному JSON-файлу с треками (обязательный).")
+    parser.add_argument("-o", "--output", default="data/output.json", type=str, help="Путь к выходному JSON-файлу (по умолчанию: data/output.json).")
+    parser.add_argument("-m", "--mode", choices=["process", "analyze", "stats"], default="process", help="Режим работы утилиты: process, analyze или stats (по умолчанию: process).")
+    parser.add_argument("-v", "--verbose", action="store_true", help="Включить подробный вывод шагов выполнения.")
+    parser.add_argument("--genre", type=str, default=None, help="Фильтр по жанру трека (например: Рок, Поп, Техно).")
+    parser.add_argument("--max-seconds", type=int, default=None, help="Максимальная длительность трека в секундах (целое число).")
+    parser.add_argument("--bpm-range", nargs=2, type=int, metavar=("MIN_BPM", "MAX_BPM"), default=None, help="Диапазон темпа BPM: два целых числа (минимум и максимум).")
     return parser.parse_args()
 
 
 def main() -> int:
     """Главная функция приложения. Возвращает код выхода ОС."""
     args = parse_args()
-    write_log("INFO", f"Запуск playlist-cli v{__version__}")
-    write_log("INFO", f"Аргументы: {vars(args)}")
+    setup_logging(LOG_PATH, verbose=args.verbose)
+
+    logger.info(f"Запуск playlist-cli v{__version__}")
+    logger.debug(f"Аргументы запуска: {vars(args)}")
 
     input_path = Path(args.input)
     output_path = Path(args.output)
 
     try:
         tracks = load_data(input_path)
-        write_log("INFO", f"Загружен файл: {input_path} ({len(tracks)} треков)")
+        logger.info(f"Загружен файл: {input_path} ({len(tracks)} треков)")
     except FileNotFoundError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
-        write_log("ERROR", str(exc))
+        logger.error(str(exc))
         return 1
     except IsADirectoryError as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
-        write_log("ERROR", str(exc))
+        logger.error(str(exc))
         return 1
     except PermissionError:
-        msg = f"Нет прав на чтение файла: {input_path}"
-        print(f"Ошибка: {msg}", file=sys.stderr)
-        write_log("ERROR", msg)
+        logger.error(f"Нет прав на чтение файла: {input_path}")
         return 1
     except (json.JSONDecodeError, UnicodeDecodeError, InvalidDataFormatError) as exc:
-        msg = f"Некорректный формат данных в файле {input_path}: {exc}"
-        print(f"Ошибка: {msg}", file=sys.stderr)
-        write_log("ERROR", msg)
+        logger.error(f"Некорректный формат данных в файле {input_path}: {exc}")
         return 3
 
     if args.mode == "stats":
         mode_stats(tracks)
-        write_log("INFO", "Успешное завершение работы (режим stats)")
+        logger.info("Успешное завершение работы (режим stats)")
         return 0
 
     if args.mode == "process":
@@ -265,20 +196,16 @@ def main() -> int:
 
     try:
         save_data(output_path, result_tracks)
-        write_log("INFO", f"Результат сохранён в {output_path} ({len(result_tracks)} треков)")
+        logger.info(f"Результат сохранён в {output_path} ({len(result_tracks)} треков)")
         print(f"Готово! Сохранено треков: {len(result_tracks)} -> {output_path}")
     except PermissionError:
-        msg = f"Нет прав на запись в файл: {output_path}"
-        print(f"Ошибка: {msg}", file=sys.stderr)
-        write_log("ERROR", msg)
+        logger.error(f"Нет прав на запись в файл: {output_path}")
         return 2
     except OSError as exc:
-        msg = f"Ошибка ввода-вывода при сохранении {output_path}: {exc}"
-        print(f"Ошибка: {msg}", file=sys.stderr)
-        write_log("ERROR", msg)
+        logger.error(f"Ошибка ввода-вывода при сохранении {output_path}: {exc}")
         return 2
 
-    write_log("INFO", "Успешное завершение работы")
+    logger.info("Успешное завершение работы")
     return 0
 
 

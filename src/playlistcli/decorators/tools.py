@@ -1,16 +1,19 @@
 """Вспомогательные декораторы для логирования, подсчёта вызовов и повторов"""
 
 import functools
+import logging
 from typing import Any, Callable
 
+logger = logging.getLogger("playlistcli")
+
 def log_calls(func: Callable[..., Any]) -> Callable[..., Any]:
-    """Декоратор для вывода в консоль имени функции, аргументов и результата"""
+    """Декоратор для записи в лог имени функции, аргументов и результата"""
 
     @functools.wraps(func)
     def wrapper(*args: Any, **kwargs: Any) -> Any:
         result = func(*args, **kwargs)
-        print(f"[LOG] Вызов {func.__name__} c аргументами: {args}")
-        print(f"[LOG] Результат: {result}")
+        logger.debug(f"Вызов {func.__name__} с аргументами: {args}")
+        logger.debug(f"Результат {func.__name__}: {result}")
         return result
 
     return wrapper

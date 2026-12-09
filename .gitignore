@@ -3,4 +3,6 @@
 data/output.json
 data/app.log
 __pycache__/
-.venv/git status
+.venv
+*.prof
+*.out

@@ -6,3 +6,6 @@ __pycache__/
 .venv
 *.prof
 *.out
+.coverage
+htmlcov/
+.pytest_cache/

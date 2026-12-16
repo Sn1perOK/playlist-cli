@@ -1,19 +1,54 @@
-"""Тесты для класса MusicPipeline."""
+"""Модульные тесты для класса-конвейера MusicPipeline (pytest)."""
 
-import unittest
-from playlistcli.factories import create_duration_filter, create_genre_filter
+import pytest
+from playlistcli.factories import (
+    create_bpm_filter,
+    create_duration_filter,
+    create_genre_filter,
+)
 from playlistcli.pipeline import MusicPipeline
 
 
-class TestMusicPipeline(unittest.TestCase):
-    def test_pipeline_process_and_iter(self) -> None:
-        tracks = [
-            {"title": "T1", "genre": "Техно", "BPM": 95, "duration": 160},
-            {"title": "T2", "genre": "Техно", "BPM": 100, "duration": 150},
+@pytest.fixture
+def pipeline_tracks() -> list[dict]:
+    """Фикстура с тестовыми треками для конвейера."""
+    return [
+        {"title": "T1", "genre": "Рок", "BPM": 140, "duration": 190},
+        {"title": "T2", "genre": "Рок", "BPM": 85, "duration": 250},
+        {"title": "T3", "genre": "Поп", "BPM": 120, "duration": 180},
+    ]
+
+
+def test_pipeline_process_applies_filters_in_order(pipeline_tracks: list[dict]) -> None:
+    """Метод process() последовательно применяет фильтры и не мутирует исходный список."""
+    original_copy = list(pipeline_tracks)
+    pipeline = MusicPipeline(
+        [
+            create_genre_filter("Рок"),
+            create_duration_filter(200),
+            create_bpm_filter(100, 150),
         ]
-        pipe = MusicPipeline([create_genre_filter("Техно"), create_duration_filter(155)])
-        self.assertEqual(len(pipe), 2)
-        self.assertEqual(len(list(pipe)), 2)
-        res = pipe.process(tracks)
-        self.assertEqual(len(res), 1)
-        self.assertEqual(res[0]["title"], "T2")
+    )
+
+    result = pipeline.process(pipeline_tracks)
+
+    assert len(result) == 1
+    assert result[0]["title"] == "T1"
+    assert pipeline_tracks == original_copy
+
+
+def test_pipeline_len_returns_filter_count() -> None:
+    """Метод __len__ возвращает количество фильтров в конвейере."""
+    pipeline = MusicPipeline([create_genre_filter("Рок"), create_duration_filter(200)])
+    assert len(pipeline) == 2
+    assert len(MusicPipeline([])) == 0
+
+
+def test_pipeline_iter_yields_all_filters() -> None:
+    """Метод __iter__ позволяет итерироваться по фильтрам конвейера."""
+    f1 = create_genre_filter("Рок")
+    f2 = create_bpm_filter(90, 130)
+    pipeline = MusicPipeline([f1, f2])
+
+    collected = list(pipeline)
+    assert collected == [f1, f2]

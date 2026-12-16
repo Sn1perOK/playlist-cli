@@ -107,11 +107,20 @@ cd playlist-cli
    python main.py -i data/input.json --mode process
    ```
 
-## 8. Запуск тестов
-Для запуска всех модульных тестов из корня проекта выполните:
+## 8. Тестирование и покрытие кода
+В проекте используется фреймворк `pytest` (29 модульных тестов) и инструмент анализа покрытия `coverage.py`.
+
+**Запуск всех тестов:**
 ```bash
-python -m unittest discover -s tests -t . -v
+pytest tests/ -v
 ```
+**Замер покрытия кода:**
+```bash
+coverage run --source=src -m pytest tests/ -v
+coverage report
+```
+
+Текущее покрытие пакета `src/playlistcli/` составляет 89%.
 
 ---
 

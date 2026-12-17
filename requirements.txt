@@ -2,5 +2,5 @@
 # Python версии 3.12
 
 # Зависимости для тестов (dev)
-# pytest >= 7.0
-# coverage >= 7.0
+pytest>=7.0
+coverage>=7.0

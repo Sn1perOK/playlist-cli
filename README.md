@@ -40,7 +40,7 @@ playlist-cli/
 │       ├── decorators/     # Декораторы log_calls, count_calls, retry (Задание 2 ЛР №8)
 │       ├── analyzers/      # Класс-анализатор Playlist (Задание 3 ЛР №8)
 │       └── pipeline/       # Класс-конвейер MusicPipeline (Задание 4 ЛР №8)
-├── tests/                  # Дымовые тесты unittest и отладочный скрипт
+├── tests/                  # Тесты pytest и отладочный скрипт
 └── examples/
     └── demo_usage.sh       # Примеры запуска утилиты
 
@@ -48,7 +48,8 @@ playlist-cli/
 
 ## 4. Установка и требования
 * **Требования:** Python **3.10** или выше.
-* **Внешние зависимости:** не требуются (используется только стандартная библиотека Python: **argparse**, **json**, **pathlib**, **datetime**, **unittest**, **functools**, **typing**).
+* **Внешние зависимости:** pytest 7.0 или выше,
+coverage 7.0 или выше
 
 Клонирование и переход в директорию проекта:
 ```bash
@@ -112,11 +113,10 @@ cd playlist-cli
 
 **Запуск всех тестов:**
 ```bash
-pytest tests/ -v
+coverage run --source=src -m pytest tests/ -v
 ```
 **Замер покрытия кода:**
 ```bash
-coverage run --source=src -m pytest tests/ -v
 coverage report
 ```
 
@@ -124,43 +124,36 @@ coverage report
 
 ---
 
-## 9. Отчёт о проверке и тестировании
+## 9. Проверка
 
 ### История коммитов и ветвления (`git log --graph --oneline --all`)
 ```text
-*   9d04c0d (HEAD -> main) merge: интеграция утилиты командной строки и образцов данных
-|\  
+* 45ea180 (HEAD -> main, origin/main) docs: добавил отчёт о покрытии тестами и обновил README
+* 14ed144 test: перенос тестов на pytest, добавление 29 модульных тестов и тестов для граничных случаев
+* 8e327b3 chore: добавлены зависимости pytest и coverage, а также настроено игнорирование кэш-файлов
+* b29e730 docs: добавлены отчеты о логировании, отладке и профилировании
+* 86e5abf fix: устранение ошибок, выявленных в ходе сеанса отладки
+* 3a000af refactor: заменил все вызовы print() на вызовы логирования
+* a9bf88c feat: добавлен модуль логирования с выводом в консоль и в файл
+* e812efd fix: негативные сценарии с кодом возврата теперь правильные
+* c6615b8 fix: ссылка на репозиторий теперь работает
+* 25ae1a6 feat: добавлена ссылка на репозиторий
+* b79e23b fix: удалён из кода отладочный print
+* 2b83631 feat: добавлено два теста
+* 525aac8 docs: добавлены примеры использования и справочная информация по аргументам
+*   9d04c0d merge: интеграция утилиты командной строки и образцов данных
+|\
 | * 4a9503d (feature/cli) chore: добавление примера входного набора данных и демонстрационного скрипта использования
 | * a6f8702 feat: реализация операций ввода-вывода файлов с использованием pathlib и обработкой ошибок
 | * 326d935 feat: добавлен интерфейс командной строки с использованием argparse
-|/  
+|/
 *   fb9671e merge: интеграция модульного пакета и дымовых тестов
-|\  
+|\
 | * ad500f1 (feature/refactoring) test: добавлены дымовые тесты для фабрик, декораторов, анализатора и конвейера
 | * b44ced0 refactor: разделение кода ЛР8 на модульный пакет playlistcli
-|/  
+|/
 * 5e8c147 chore: инициализация проекта, добавление gitignore и лицензии
 
-```
-
-### Результаты запуска тестов (`python -m unittest discover -s tests -t . -v`)
-```text
-test_empty_playlist_str (tests.test_analyzers.TestPlaylist.test_empty_playlist_str) ... ok
-test_playlist_call_and_history (tests.test_analyzers.TestPlaylist.test_playlist_call_and_history) ... ok
-test_playlist_str_truncates_after_three (tests.test_analyzers.TestPlaylist.test_playlist_str_truncates_after_three) ... ok
-test_count_calls (tests.test_decorators.TestDecorators.test_count_calls) ... ok
-test_retry_succeeds_after_failure (tests.test_decorators.TestDecorators.test_retry_succeeds_after_failure) ... ok
-test_duration_and_bpm_filters (tests.test_factories.TestFactories.test_duration_and_bpm_filters) ... ok
-test_functional_pipeline_empty (tests.test_factories.TestFactories.test_functional_pipeline_empty) ... ok
-test_genre_filter (tests.test_factories.TestFactories.test_genre_filter) ... ok
-test_pipeline_process_and_iter (tests.test_pipeline.TestMusicPipeline.test_pipeline_process_and_iter) ... ok
-
-----------------------------------------------------------------------
-Ran 9 tests in 0.000s
-
-OK
-
-Process finished with exit code 0
 ```
 
 ### Проверка негативных сценариев и кодов возврата
